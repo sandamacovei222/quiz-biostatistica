@@ -14,4 +14,46 @@ layout: null
   else move(index + 1);{%- endcapture -%}
 {%- capture new_next -%}if (index < items.length - 1) move(index + 1);
   else if (mode === "bank") finish();{%- endcapture -%}
-{{- quiz | replace: old_controls, new_controls | replace: old_next, new_next | replace: 'if (mode !== "simu" && event.key === "ArrowLeft")', 'if (event.key === "ArrowLeft")' -}}
+{%- assign quiz = quiz | replace: old_controls, new_controls | replace: old_next, new_next | replace: 'if (mode !== "simu" && event.key === "ArrowLeft")', 'if (event.key === "ArrowLeft")' -%}
+{%- capture score_before_0 -%}function finish(timeUp = false) {{%- endcapture -%}
+{%- capture score_after_0 -%}const pointFormat = new Intl.NumberFormat("ro-RO", {maximumFractionDigits: 2});
+function pointsFor(i) {
+  const item = items[i];
+  if (item.type === "CS") return Number(correct(i));
+
+  const {chosen} = answers[i];
+  return Math.max(0, ...[item.k, ...(item.otherKeys || [])].map(key => {
+    if (!key.length) return 0;
+    const hits = key.filter(option => chosen.has(option)).length;
+    const misses = chosen.size - hits;
+    return (hits - misses) / key.length;
+  }));
+}
+function finish(timeUp = false) {{%- endcapture -%}
+{%- assign quiz = quiz | replace: score_before_0, score_after_0 -%}
+{%- capture score_before_1 -%}const matched = items.filter((_, i) => correct(i)).length;
+  $("score").textContent = matched + " / " + items.length + " răspunsuri corecte";
+  $("resultText").textContent = (timeUp ? "Timpul a expirat. " : "") + "La CM, punctul se acordă când selecția se potrivește integral cu baremul.";{%- endcapture -%}
+{%- capture score_after_1 -%}const points = items.map((_, i) => pointsFor(i));
+  const totals = {CS: 0, CM: 0};
+  const counts = {CS: 0, CM: 0};
+  items.forEach((item, i) => {
+    totals[item.type] += points[i];
+    counts[item.type]++;
+  });
+  const earned = pointFormat.format(totals.CS + totals.CM);
+  $("score").textContent = earned + " / " + items.length + " puncte";
+  $("resultText").textContent = (timeUp ? "Timpul a expirat. " : "")
+    + "CS " + pointFormat.format(totals.CS) + " / " + counts.CS + " · CM "
+    + pointFormat.format(totals.CM) + " / " + counts.CM
+    + ". La CM, fiecare bifă greșită anulează creditul unei bife corecte. Punctajul minim pe întrebare este 0.";{%- endcapture -%}
+{%- assign quiz = quiz | replace: score_before_1, score_after_1 -%}
+{%- capture score_before_2 -%}title.textContent = (i + 1) + ". " + (correct(i) ? "✓" : answers[i].chosen.size ? "✗" : "—") + " " + item.q;{%- endcapture -%}
+{%- capture score_after_2 -%}title.textContent = (i + 1) + ". " + item.type + " · "
+      + pointFormat.format(points[i]) + " / 1 p · " + item.q;{%- endcapture -%}
+{%- assign quiz = quiz | replace: score_before_2, score_after_2 -%}
+{%- capture score_before_3 -%}$("check").hidden = exam;{%- endcapture -%}
+{%- capture score_after_3 -%}if (state.checked) $("feedback").textContent += " " + pointFormat.format(pointsFor(index)) + " / 1 p.";
+  $("check").hidden = exam;{%- endcapture -%}
+{%- assign quiz = quiz | replace: score_before_3, score_after_3 -%}
+{{- quiz -}}
