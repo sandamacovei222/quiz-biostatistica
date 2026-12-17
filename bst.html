@@ -15,7 +15,8 @@ layout: null
 {%- capture new_next -%}if (index < items.length - 1) move(index + 1);
   else if (mode === "bank") finish();{%- endcapture -%}
 {%- assign quiz = quiz | replace: old_controls, new_controls | replace: old_next, new_next | replace: 'if (mode !== "simu" && event.key === "ArrowLeft")', 'if (event.key === "ArrowLeft")' -%}
-{%- capture score_before_0 -%}function finish(timeUp = false) {{%- endcapture -%}
+{%- capture score_before_0 -%}function finish(timeUp = false) {
+  clearInterval(timer);{%- endcapture -%}
 {%- capture score_after_0 -%}const pointFormat = new Intl.NumberFormat("ro-RO", {maximumFractionDigits: 2});
 function pointsFor(i) {
   const item = items[i];
@@ -29,7 +30,8 @@ function pointsFor(i) {
     return (hits - misses) / key.length;
   }));
 }
-function finish(timeUp = false) {{%- endcapture -%}
+function finish(timeUp = false) {
+  clearInterval(timer);{%- endcapture -%}
 {%- assign quiz = quiz | replace: score_before_0, score_after_0 -%}
 {%- capture score_before_1 -%}const matched = items.filter((_, i) => correct(i)).length;
   $("score").textContent = matched + " / " + items.length + " răspunsuri corecte";
